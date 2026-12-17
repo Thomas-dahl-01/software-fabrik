@@ -1,33 +1,41 @@
 # Specifikationsskabelon
 
-Din grove idé i **Idé** må være kort. AI-trinnet i n8n (workflow 1) omskriver den til denne faste skabelon, så kodeagenten altid får de samme oplysninger. Skabelonen er en del af prompten i [`n8n/prompts/forfining.md`](../n8n/prompts/forfining.md).
+Den grove idé i GitHub Issue skal være kort. Workflow 1 i n8n sender idéen og den relevante samtale til Ollama (Qwen3 4B), som omsætter den til en struktureret specifikation. Skabelonen er defineret i [`n8n/prompts/forfining.md`](../n8n/prompts/forfining.md).
 
-| Felt | Indhold | Hvorfor feltet findes |
+| Felt | Indhold | Formål |
 |---|---|---|
-| **Titel** | Kort, i bydeform | Bliver PR-titlen. Bydeform tvinger en konkret handling frem |
-| **Mål** | Hvad der skal bygges (1-3 sætninger) | Agentens hovedopgave i én sætning |
-| **Hvorfor** | Problemet for brugeren | Giver agenten mulighed for at træffe små valg i ånden af opgaven |
-| **Omfang** | Ting der SKAL laves | Gør opgaven afgrænset |
-| **Uden for omfang** | Ting der IKKE skal laves | Kodeagenter har en tendens til at "hjælpe" med ekstra funktioner. Det her bremser det og holder PR'en lille og let at reviewe |
-| **Begrænsninger** | Sprog, mapper, afhængigheder, filer der ikke må røres | Sikkerhed og konsistens. Fx "kun filer i `produkt/`" |
-| **Acceptkriterier** | Testbare, gerne *Givet / når / så*, som tjekliste | Bliver både agentens definition of done og din QA-tjekliste i PR'en |
-| **Tests** | Hvilke automatiske tests der skal skrives og køres | Tests er det, der gør review af en agents arbejde realistisk |
-| **Område i repoet** | Forventede filer/mapper | Hjælper agenten med at finde rundt, og dig med at opdage, hvis PR'en rører noget uventet |
-| **Antagelser** | Små valg AI'en har truffet | Gør skjulte gæt synlige, så du kan rette dem før godkendelse |
-| **Spørgsmål til dig** | Ting der skal afklares | AI'en må ikke gætte på ting, der ændrer resultatet |
-| **Vurdering** | Størrelse (S/M/L), risiko, anbefaling | AI'en rådgiver om opgaven er klar, men du beslutter |
+| Titel | Kort, handlingsorienteret titel | Gør opgaven let at identificere. |
+| Mål | Hvad der skal bygges | Beskriver det ønskede resultat. |
+| Hvorfor | Brugerens problem eller behov | Giver kontekst for implementeringsvalg. |
+| Omfang | Funktioner, der skal med | Afgrænser leverancen. |
+| Uden for omfang | Funktioner, der ikke skal med | Modvirker unødvendige udvidelser. |
+| Begrænsninger | Teknologi, mapper, afhængigheder og regler | Beskytter projektets struktur. |
+| Acceptkriterier | Konkrete, testbare krav | Gør resultatet efterprøveligt. |
+| Tests | Tests, der skal skrives og køres | Kontrollerer implementeringen. |
+| Område i repoet | Forventede filer og mapper | Afgrænser agentens ændringer. |
+| Antagelser | Valg modellen har udledt | Gør usikkerhed synlig. |
+| Spørgsmål til dig | Uafklarede væsentlige beslutninger | Forhindrer agenten i at gætte. |
+| Vurdering | Størrelse, risiko og anbefaling | Giver mennesket et beslutningsgrundlag; AI'en godkender ikke. |
 
-## Designvalg
+## Begrundelse for formatet
 
-- **JSON i stedet for fri tekst.** Ollama kaldes med `format: "json"`, og n8n bygger selv markdown-kommentaren. Det gør output stabilt også med en mindre lokal model, og et manglende felt bliver til "(ingen)" i stedet for at ødelægge formatet.
-- **Lille opgave.** Prompten kræver, at opgaven kan bygges på under 30 minutter (runnerens timeout). Store idéer foreslås delt op.
-- **Samtalen tæller.** Når du kommenterer, sendes hele samtalen med igen, og dine nyeste kommentarer vejer tungest. Forfiningen er en dialog, ikke et engangskald.
-- **Rådgiver, ikke godkender.** Vurderingen er en anbefaling. Labelen `Godkendt` sættes kun af dig.
+- **Struktureret JSON-output:** Ollama returnerer JSON, hvorefter n8n formaterer det som en GitHub-kommentar. Det giver mere ensartede felter end fri tekst.
+- **Acceptkriterier og tests:** De gør opgaven konkret og giver agenten et grundlag for at kontrollere implementeringen.
+- **Uden for omfang og begrænsninger:** De skal holde ændringerne små og beskytte eksisterende funktionalitet.
+- **Spørgsmål og antagelser:** Modellen skal synliggøre manglende information i stedet for at træffe væsentlige beslutninger selv.
+- **Menneskelig godkendelse:** Modellen må anbefale, at opgaven er klar, men kun mennesket må sætte status til `Godkendt`.
 
-## Eksempel
+## Faktisk eksempel – Issue #9: Mål og assists
 
-**Grov idé (issue):**
-> Tilføj udgifter
-> Jeg vil kunne skrive en udgift ind med beløb og kategori
+**Grov idé:**
+> Registrér hvem der scorede og hvem der lavede assist i en kamp.
 
-**AI-trinnets output (kommentar på issuet):** *indsæt et rigtigt output her, når den første opgave er kørt igennem (link til issuet).*
+**Første AI-forfining:** Modellen foreslog at gemme målscorer og assist i tabellen `kampe` og antog, at tabellen havde relevante kolonner. Det var forkert i forhold til den eksisterende database.
+
+**Agentens kontrol:** Claude Code læste den eksisterende kode og opdagede, at `kampe` havde én række pr. kamp og ingen kolonner til målscorer eller assist. Agenten stoppede og foreslog en separat `maal`-tabel med `kamp_id`, `scorer_id` og valgfri `assist_id`.
+
+**Menneskets afklaring:** Du godkendte den nye tabel, relationerne til `kampe` og `spillere`, at assist måtte være NULL, og at ugyldige ID'er skulle afvises uden at gemme. Først derefter fortsatte agenten.
+
+**Resultat:** Agenten oprettede `maal.py`, ændrede databaseinitialiseringen og skrev tests. PR #12 blev merged, og agenten rapporterede 59 beståede produkttests.
+
+Se [Issue #9](https://github.com/Thomas-dahl-01/software-fabrik/issues/9) og [PR #12](https://github.com/Thomas-dahl-01/software-fabrik/pull/12) for den fulde dialog og implementering.
