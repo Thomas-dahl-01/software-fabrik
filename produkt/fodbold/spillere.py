@@ -46,3 +46,51 @@ def hent_spillere(forbindelse):
         }
         for raekke in raekker
     ]
+
+
+def hent_spillerstatistik(forbindelse):
+    """Returnér statistik for alle spillere, sorteret efter trøjenummer.
+
+    Hver spiller er en dict med id, navn, troejenummer, kampe, maal og
+    assists. `kampe` er antallet af forskellige kampe, spilleren har deltaget
+    i: kampe registreret i tabellen `deltagelser` plus kampe, hvor spilleren
+    har scoret eller lavet assist (dem har spilleren jo også spillet).
+    """
+    raekker = forbindelse.execute(
+        """
+        SELECT
+            s.id,
+            s.navn,
+            s.troejenummer,
+            (SELECT COUNT(*) FROM (
+                SELECT kamp_id FROM deltagelser WHERE spiller_id = s.id
+                UNION
+                SELECT kamp_id FROM maal
+                WHERE scorer_id = s.id OR assist_id = s.id
+            )) AS kampe,
+            (SELECT COUNT(*) FROM maal WHERE scorer_id = s.id) AS maal,
+            (SELECT COUNT(*) FROM maal WHERE assist_id = s.id) AS assists
+        FROM spillere AS s
+        ORDER BY s.troejenummer, s.id
+        """
+    ).fetchall()
+    return [
+        {
+            "id": raekke[0],
+            "navn": raekke[1],
+            "troejenummer": raekke[2],
+            "kampe": raekke[3],
+            "maal": raekke[4],
+            "assists": raekke[5],
+        }
+        for raekke in raekker
+    ]
+
+
+def hent_topscorere(forbindelse):
+    """Returnér spillere med mindst ét mål, sorteret efter flest mål.
+
+    Ved samme antal mål sorteres efter trøjenummer.
+    """
+    statistik = [s for s in hent_spillerstatistik(forbindelse) if s["maal"] > 0]
+    return sorted(statistik, key=lambda s: (-s["maal"], s["troejenummer"], s["id"]))

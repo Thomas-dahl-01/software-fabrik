@@ -4,7 +4,7 @@ import os
 import sqlite3
 from pathlib import Path
 
-from fodbold import kampe, maal, spillere
+from fodbold import deltagelse, kampe, maal, spillere
 
 STANDARD_STI = Path(__file__).resolve().parent.parent / "data" / "hold.db"
 
@@ -30,3 +30,4 @@ def opret_tabeller(forbindelse):
     spillere.opret_tabel(forbindelse)
     kampe.opret_tabel(forbindelse)
     maal.opret_tabel(forbindelse)
+    deltagelse.opret_tabel(forbindelse)

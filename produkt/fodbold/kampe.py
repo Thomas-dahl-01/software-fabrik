@@ -111,3 +111,34 @@ def hent_kampe(forbindelse):
         }
         for raekke in raekker
     ]
+
+
+def hent_kampstatistik(forbindelse):
+    """Returnér alle kampe med antal registrerede mål og assists, sorteret efter dato.
+
+    Hver kamp er en dict med id, dato, modstander, maal og assists, hvor
+    `maal` og `assists` tælles fra tabellen `maal`.
+    """
+    raekker = forbindelse.execute(
+        """
+        SELECT
+            k.id,
+            k.dato,
+            k.modstander,
+            (SELECT COUNT(*) FROM maal WHERE kamp_id = k.id) AS maal,
+            (SELECT COUNT(*) FROM maal
+             WHERE kamp_id = k.id AND assist_id IS NOT NULL) AS assists
+        FROM kampe AS k
+        ORDER BY k.dato, k.id
+        """
+    ).fetchall()
+    return [
+        {
+            "id": raekke[0],
+            "dato": raekke[1],
+            "modstander": raekke[2],
+            "maal": raekke[3],
+            "assists": raekke[4],
+        }
+        for raekke in raekker
+    ]
