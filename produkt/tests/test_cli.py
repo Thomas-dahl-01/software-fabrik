@@ -143,6 +143,16 @@ def test_vis_kampe_viser_alle_kampe(forbindelse, capsys):
     assert "2026-12-01" in agf and "ude" in agf and "1-3" in agf
 
 
+def test_start_uden_argumenter_viser_startmenu_med_version(forbindelse, capsys):
+    kode = cli.main([], forbindelse=forbindelse)
+
+    assert kode == 0
+    ud = capsys.readouterr().out
+    assert ud.splitlines()[0] == "Football Team Manager 1.0"
+    for kommando in ["spiller opret", "spiller liste", "kamp registrer", "kamp liste"]:
+        assert kommando in ud
+
+
 def test_kamp_liste_via_cli(forbindelse, capsys):
     kampe.registrer_kamp(forbindelse, "2026-11-23", "Vejle B", "hjemme", "2-1")
 

@@ -1,8 +1,28 @@
 """Kommandolinje: læser argumenter og printer resultater."""
 
 import argparse
+import sys
 
 from fodbold import db, kampe, spillere
+
+VERSION = "1.0"
+
+KOMMANDOER = [
+    ("spiller opret", "Opret en ny spiller"),
+    ("spiller liste", "Vis alle spillere på holdet"),
+    ("kamp registrer", "Registrér en kamp"),
+    ("kamp liste", "Vis alle kampe"),
+]
+
+
+def formater_startmenu():
+    """Lav startmenuen med programnavn, version og tilgængelige kommandoer."""
+    linjer = [f"Football Team Manager {VERSION}", "", "Kommandoer:"]
+    for kommando, beskrivelse in KOMMANDOER:
+        linjer.append(f"  {kommando:<16} {beskrivelse}")
+    linjer.append("")
+    linjer.append("Brug 'python -m fodbold <kommando> --help' for detaljer.")
+    return "\n".join(linjer)
 
 
 def byg_parser():
@@ -74,6 +94,13 @@ def vis_kampe(forbindelse):
 
 
 def main(argv=None, forbindelse=None):
+    if argv is None:
+        argv = sys.argv[1:]
+    if not argv:
+        # Start uden argumenter: vis startmenuen i stedet for en fejl.
+        print(formater_startmenu())
+        return 0
+
     args = byg_parser().parse_args(argv)
     if forbindelse is None:
         forbindelse = db.forbind()
