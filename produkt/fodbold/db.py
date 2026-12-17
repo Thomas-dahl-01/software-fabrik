@@ -4,7 +4,7 @@ import os
 import sqlite3
 from pathlib import Path
 
-from fodbold import kampe, spillere
+from fodbold import kampe, maal, spillere
 
 STANDARD_STI = Path(__file__).resolve().parent.parent / "data" / "hold.db"
 
@@ -29,3 +29,4 @@ def opret_tabeller(forbindelse):
     """Lad hvert modul oprette sine egne tabeller."""
     spillere.opret_tabel(forbindelse)
     kampe.opret_tabel(forbindelse)
+    maal.opret_tabel(forbindelse)
