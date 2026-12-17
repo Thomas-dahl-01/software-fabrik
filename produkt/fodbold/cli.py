@@ -3,7 +3,7 @@
 import argparse
 import sys
 
-from fodbold import db, deltagelse, kampe, spillere
+from fodbold import db, deltagelse, kampe, spillere, traeninger
 
 VERSION = "1.0"
 
@@ -15,6 +15,9 @@ KOMMANDOER = [
     ("kamp deltager", "Registrér at en spiller deltog i en kamp"),
     ("statistik spillere", "Vis kampe, mål og assists pr. spiller"),
     ("statistik topscorere", "Vis topscorerlisten"),
+    ("traening opret", "Opret en træning"),
+    ("traening fremmoede", "Registrér hvem der mødte op til en træning"),
+    ("traening vis", "Vis fremmøde pr. spiller for en træning"),
 ]
 
 INGEN_SPILLERE = "Fejl: Der er ingen spillere i databasen."
@@ -80,6 +83,31 @@ def byg_parser():
         "spillere", help="Vis kampe, mål og assists pr. spiller"
     )
     statistik_handlinger.add_parser("topscorere", help="Vis topscorerlisten")
+
+    traening = omraader.add_parser("traening", help="Træninger og fremmøde")
+    traening_handlinger = traening.add_subparsers(dest="handling", required=True)
+
+    traening_opret = traening_handlinger.add_parser("opret", help="Opret en træning")
+    traening_opret.add_argument(
+        "--dato", required=True, help="Træningens dato i ISO-format (ÅÅÅÅ-MM-DD)"
+    )
+
+    fremmoede = traening_handlinger.add_parser(
+        "fremmoede", help="Registrér hvem der mødte op til en træning"
+    )
+    fremmoede.add_argument("--traening", required=True, type=int, help="Træningens id")
+    fremmoede.add_argument(
+        "--spillere",
+        required=True,
+        type=int,
+        nargs="+",
+        help="Id'erne på de spillere, der mødte op",
+    )
+
+    vis = traening_handlinger.add_parser(
+        "vis", help="Vis fremmøde pr. spiller for en træning"
+    )
+    vis.add_argument("--traening", required=True, type=int, help="Træningens id")
     return parser
 
 
@@ -126,6 +154,21 @@ def formater_topscorere(liste):
         linjer.append(
             f"{placering:>3}  {s['troejenummer']:>4}  {s['navn']:<25} {s['maal']:>5}"
         )
+    return "\n".join(linjer)
+
+
+def formater_fremmoede(traening, liste):
+    """Lav en tabel med alle spillere og ja/nej for fremmøde til træningen."""
+    linjer = [f"Træning {traening['id']} ({traening['dato']})", ""]
+    if not liste:
+        linjer.append("Ingen spillere på holdet.")
+        return "\n".join(linjer)
+    linjer.append(f"{'Nr.':>4}  {'Navn':<25} Mødte op")
+    for s in liste:
+        linjer.append(f"{s['troejenummer']:>4}  {s['navn']:<25} {s['moedte_op']}")
+    antal = sum(1 for s in liste if s["moedte_op"] == "ja")
+    linjer.append("")
+    linjer.append(f"Mødte op: {antal} af {len(liste)}")
     return "\n".join(linjer)
 
 
@@ -187,4 +230,34 @@ def main(argv=None, forbindelse=None):
             print(formater_spillerstatistik(statistik))
         elif args.handling == "topscorere":
             print(formater_topscorere(spillere.hent_topscorere(forbindelse)))
+    elif args.omraade == "traening":
+        if args.handling == "opret":
+            try:
+                traening_id = traeninger.opret_traening(forbindelse, args.dato)
+            except ValueError as fejl:
+                print(f"Fejl: {fejl}")
+                return 1
+            print(f"Oprettede træning {traening_id} den {args.dato}")
+        elif args.handling == "fremmoede":
+            try:
+                traeninger.registrer_fremmoede(
+                    forbindelse, args.traening, args.spillere
+                )
+            except ValueError as fejl:
+                print(f"Fejl: {fejl}")
+                return 1
+            print(
+                f"Registrerede fremmøde for {len(set(args.spillere))} "
+                f"spiller(e) til træning {args.traening}"
+            )
+        elif args.handling == "vis":
+            traening = traeninger.hent_traening(forbindelse, args.traening)
+            if traening is None:
+                print(f"Fejl: Træning {args.traening} findes ikke.")
+                return 1
+            print(
+                formater_fremmoede(
+                    traening, traeninger.hent_fremmoede(forbindelse, args.traening)
+                )
+            )
     return 0
