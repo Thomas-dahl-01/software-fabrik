@@ -12,9 +12,9 @@ Alle fem planlagte produktopgaver er gennemført via fabrikkens Issue → forfin
 | #13 | Spillerstatistik | [#14](https://github.com/Thomas-dahl-01/software-fabrik/pull/14) | 72 bestået | 21 | 2 min. | ca. $0,68 |
 | #15 | Træninger og fremmøde | [#16](https://github.com/Thomas-dahl-01/software-fabrik/pull/16) | 87 bestået | 18 | 2 min. | ca. $0,63 |
 
-Testtallene er de kumulative testresultater, som agenten rapporterede for produktmappen ved hver PR – de skal derfor ikke lægges sammen. Priserne er rapporterede model-/API-estimater; de sidste tre PR'er angiver, at forbruget var dækket af abonnement. Tiderne er agentens rapporterede køretid og ikke hele tiden fra idé til merge.
+Testtallene er de kumulative testresultater, som agenten rapporterede for produktmappen ved hver PR – de skal derfor ikke lægges sammen. Priserne er Claude Codes estimat af API-prisen; alle kørsler var dækket af abonnement, så beløbene er ikke en faktisk betaling. Tiderne er agentens rapporterede køretid og ikke hele tiden fra idé til merge.
 
-Derudover blev fabrikkens egen runner testet lokalt: 9 af 9 tests bestod. Ved en tidligere kørsel af kampopgaven bestod produkttestene (23), mens runnerens tests havde 8 beståede og 1 fejlet. Fejlen handlede om, at en branch ikke blev fundet på remote efter push. Runneren blev efterfølgende testet igen, og alle 9 runner-tests bestod.
+Fabrikkens egne runner-tests består 9/9 lokalt. I agentens kørsler for #5 og #7 fejlede én af dem, fordi testen pusher til et lokalt testrepo, og agenten ikke må pushe. Det er ikke en kodefejl, men viser, at agentens begrænsninger virker, også når de rammer en test.
 
 ## Hvad fungerede
 
@@ -29,7 +29,7 @@ Derudover blev fabrikkens egen runner testet lokalt: 9 af 9 tests bestod. Ved en
 
 **Issue #3 – spillere:** Den første specifikation forbød nye databasetabeller, selvom produktet endnu ikke havde en spillertabel. AI'en spurgte om trøjenummerets datatype; mennesket svarede, at det skulle være et tal. Agenten oprettede derefter den nødvendige tabel. Det viste, at AI-forfiningen ikke altid får alle arkitekturafhængigheder med.
 
-**Issue #5 – kampe:** Specifikationen var selvmodsigende om hjemme/ude-feltet og forbød samtidig en ny tabel. Agenten stoppede og foreslog en konkret datamodel og implementeringsplan. Mennesket godkendte oprettelsen af tabellen `kampe`, hvorefter agenten fortsatte. En runner-test fejlede i denne tidlige kørsel, men de efterfølgende lokale runner-tests bestod 9/9.
+**Issue #5 – kampe:** Specifikationen var selvmodsigende om hjemme/ude-feltet og forbød samtidig en ny tabel. Agenten stoppede og foreslog en konkret datamodel og implementeringsplan. Mennesket godkendte oprettelsen af tabellen `kampe`, hvorefter agenten fortsatte. En runner-test fejlede i agentens kørsel, fordi agenten ikke må pushe; lokalt består alle 9.
 
 **Issue #9 – mål og assists:** AI-specifikationen antog fejlagtigt, at tabellen `kampe` havde kolonner til målscorer og assist. Agenten læste den eksisterende kode, opdagede at antagelsen var forkert og stoppede. Den foreslog en separat `maal`-tabel med relationer til kamp og spillere samt valgfri assist. Mennesket godkendte datamodellen og testene, og agenten implementerede løsningen. Det er et konkret eksempel på, at agenten spurgte i stedet for at gætte.
 
